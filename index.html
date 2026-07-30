@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Spül dich frei</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div id="app">
+    <!-- Kopfzeile: Titel + Punkte -->
+    <header id="topbar">
+      <div class="brand">
+        <span class="brand-emoji">🫧</span>
+        <div>
+          <h1>Spül dich frei</h1>
+          <p class="tag">Sortieren · Packen · Durchsatz</p>
+        </div>
+      </div>
+      <div class="scores">
+        <div class="score-box total">
+          <span class="score-label">Gesamt</span>
+          <span id="scoreTotal" class="score-value">0</span>
+        </div>
+        <div class="score-box">
+          <span class="score-label">Ladung</span>
+          <span id="scoreLoad" class="score-value">0</span>
+        </div>
+        <div class="score-box">
+          <span class="score-label">Combo</span>
+          <span id="comboValue" class="score-value">x1</span>
+        </div>
+      </div>
+    </header>
+
+    <!-- Fließband / Queue -->
+    <section id="beltSection">
+      <div class="belt-head">
+        <span>🏭 Fließband</span>
+        <div class="queue-meter" title="Queue-Auslastung">
+          <div id="queueBar" class="queue-bar"></div>
+        </div>
+        <span id="queueCount" class="queue-count">0 / 8</span>
+      </div>
+      <div id="belt" class="belt"></div>
+    </section>
+
+    <!-- Aktuelles Teil + Aktionen -->
+    <section id="handSection">
+      <div id="activeSlot" class="active-slot">
+        <div class="active-empty">Warte auf Teil …</div>
+      </div>
+      <div class="actions">
+        <button id="checkBtn" class="btn ghost">🔍 Etikett prüfen</button>
+        <div id="labelReveal" class="label-reveal hidden"></div>
+      </div>
+    </section>
+
+    <!-- Spielfeld: Sortierzonen + Spülmaschine -->
+    <main id="playfield">
+      <div class="zones-col">
+        <div class="dropzone handwaesche" data-zone="handwaesche">
+          <div class="zone-emoji">🧽</div>
+          <div class="zone-name">Handwäsche</div>
+        </div>
+        <div class="dropzone muell" data-zone="muell">
+          <div class="zone-emoji">🗑️</div>
+          <div class="zone-name">Müll / Raus</div>
+        </div>
+      </div>
+
+      <div class="machine">
+        <div class="machine-head">
+          <span>🫧 Spülmaschine</span>
+          <button id="runBtn" class="btn primary" disabled>Maschine starten ▶</button>
+        </div>
+        <div class="basket-wrap">
+          <div class="basket-label">Oberkorb <small>(Gläser, Tassen, Plastik)</small></div>
+          <div id="basketOben" class="basket dropzone" data-zone="spuelmaschine" data-korb="oben"></div>
+        </div>
+        <div class="basket-wrap">
+          <div class="basket-label">Unterkorb <small>(Teller senkrecht, Besteck, Töpfe)</small></div>
+          <div id="basketUnten" class="basket dropzone" data-zone="spuelmaschine" data-korb="unten"></div>
+        </div>
+      </div>
+    </main>
+
+    <footer id="hint-bar">
+      <span id="toast" class="toast"></span>
+    </footer>
+  </div>
+
+  <!-- Effekt-Ebene für Gag-Reaktionen -->
+  <div id="fx" class="fx-layer" aria-hidden="true"></div>
+
+  <!-- Start-Overlay -->
+  <div id="startOverlay" class="overlay">
+    <div class="overlay-card">
+      <h2>🫧 Spül dich frei</h2>
+      <p>Vom Fließband kommt Geschirr – und ziemlich absurdes Zeug.
+         Entscheide erst <b>ob</b> ein Teil in die Maschine gehört,
+         dann <b>wohin</b> es effizient kommt.</p>
+      <ul class="rules">
+        <li>🖐️ <b>Ziehen</b>: Aktuelles Teil in eine Zone oder einen Korb.</li>
+        <li>🍽️ Teller senkrecht <b>unten</b>, Gläser/Tassen/Plastik <b>oben</b>.</li>
+        <li>🔍 Unsicher? <b>Etikett prüfen</b> – kostet einen Moment.</li>
+        <li>⚠️ Falsches in der Maschine gibt Ärger. Fallen tarnen sich!</li>
+        <li>🏭 Läuft das Fließband über, ist Schluss. Räum es leer!</li>
+      </ul>
+      <button id="startBtn" class="btn primary big">Los geht's ▶</button>
+    </div>
+  </div>
+
+  <!-- Game-Over-Overlay -->
+  <div id="gameoverOverlay" class="overlay hidden">
+    <div class="overlay-card">
+      <h2>🌊 Fließband übergelaufen!</h2>
+      <p id="gameoverText"></p>
+      <div class="final-scores" id="finalScores"></div>
+      <button id="restartBtn" class="btn primary big">Nochmal ▶</button>
+    </div>
+  </div>
+
+  <script src="items.js"></script>
+  <script src="game.js"></script>
+</body>
+</html>
