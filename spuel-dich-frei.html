@@ -1,0 +1,1274 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Spül dich frei</title>
+  <style>
+/* style.css — Spül dich frei */
+
+:root {
+  --bg: #dff3f6;
+  --bg2: #c7e9ee;
+  --ink: #123;
+  --panel: #ffffff;
+  --panel-soft: #eef7f9;
+  --accent: #ff7a59;
+  --accent-2: #2aa6c0;
+  --good: #38b000;
+  --bad: #e5383b;
+  --warn: #ffb703;
+  --shadow: 0 6px 18px rgba(20, 60, 80, 0.18);
+  --radius: 16px;
+  --cell: 58px; /* Grid-Zellgröße */
+  --font: "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif;
+}
+
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+html, body {
+  margin: 0;
+  height: 100%;
+  font-family: var(--font);
+  color: var(--ink);
+  background: radial-gradient(circle at 30% -10%, var(--bg2), var(--bg));
+  overflow: hidden;
+  touch-action: none; /* wichtig für Pointer-Drag */
+}
+
+#app {
+  height: 100%;
+  max-width: 940px;
+  margin: 0 auto;
+  padding: 10px 12px 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+/* ---------- Topbar ---------- */
+#topbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+.brand { display: flex; align-items: center; gap: 10px; }
+.brand-emoji { font-size: 34px; }
+#topbar h1 { margin: 0; font-size: 24px; letter-spacing: .3px; }
+.tag { margin: 0; font-size: 12px; color: #4a6b74; }
+
+.scores { display: flex; gap: 8px; }
+.score-box {
+  background: var(--panel);
+  border-radius: 12px;
+  padding: 6px 12px;
+  min-width: 64px;
+  text-align: center;
+  box-shadow: var(--shadow);
+}
+.score-box.total { background: var(--accent); color: #fff; }
+.score-label { display: block; font-size: 11px; opacity: .8; }
+.score-value { display: block; font-size: 20px; font-weight: 700; }
+
+/* ---------- Belt / Queue ---------- */
+#beltSection {
+  background: var(--panel);
+  border-radius: var(--radius);
+  padding: 8px 10px;
+  box-shadow: var(--shadow);
+}
+.belt-head {
+  display: flex; align-items: center; gap: 10px;
+  font-weight: 600; font-size: 14px; margin-bottom: 6px;
+}
+.queue-meter {
+  flex: 1;
+  height: 10px;
+  background: var(--panel-soft);
+  border-radius: 6px;
+  overflow: hidden;
+}
+.queue-bar {
+  height: 100%; width: 0%;
+  background: linear-gradient(90deg, var(--good), var(--warn));
+  transition: width .25s ease, background .25s ease;
+}
+.queue-count { font-variant-numeric: tabular-nums; font-size: 13px; color: #4a6b74; }
+
+.belt {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  padding: 6px 2px;
+  min-height: 74px;
+  background: repeating-linear-gradient(90deg, #e7f2f4 0 18px, #dcecef 18px 36px);
+  border-radius: 10px;
+}
+.belt-item {
+  flex: 0 0 auto;
+  width: 60px; height: 60px;
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  background: var(--panel);
+  border-radius: 10px;
+  font-size: 28px;
+  box-shadow: 0 2px 6px rgba(0,0,0,.12);
+  position: relative;
+  animation: pop .25s ease;
+}
+.belt-item small {
+  position: absolute; bottom: 2px;
+  font-size: 8px; color: #789; white-space: nowrap;
+}
+.belt-item.next { outline: 2px dashed var(--accent-2); }
+
+/* ---------- Hand / aktives Teil ---------- */
+#handSection {
+  display: flex; align-items: center; gap: 14px;
+}
+.active-slot {
+  width: 96px; height: 96px;
+  flex: 0 0 auto;
+  background: var(--panel);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  display: flex; align-items: center; justify-content: center;
+  position: relative;
+}
+.active-empty { font-size: 12px; color: #9ab; text-align: center; padding: 8px; }
+
+.item-card {
+  width: 88px; height: 88px;
+  border-radius: 14px;
+  background: linear-gradient(160deg, #fff, #eef7f9);
+  box-shadow: 0 4px 10px rgba(0,0,0,.18);
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  cursor: grab;
+  user-select: none;
+  touch-action: none;
+}
+.item-card .ic-emoji { font-size: 42px; line-height: 1; }
+.item-card .ic-name { font-size: 10px; margin-top: 2px; color: #345; text-align: center; }
+.item-card.dragging { opacity: .35; }
+
+/* frei fliegender Klon beim Ziehen */
+.drag-ghost {
+  position: fixed;
+  z-index: 999;
+  pointer-events: none;
+  width: 88px; height: 88px;
+  border-radius: 14px;
+  background: linear-gradient(160deg, #fff, #eef7f9);
+  box-shadow: 0 10px 22px rgba(0,0,0,.3);
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  transform: translate(-50%, -50%) scale(1.05) rotate(-3deg);
+}
+.drag-ghost .ic-emoji { font-size: 44px; }
+.drag-ghost .ic-name { font-size: 10px; color: #345; }
+
+.actions { display: flex; flex-direction: column; gap: 6px; }
+.label-reveal {
+  background: #fff7e6;
+  border: 1px solid var(--warn);
+  border-radius: 10px;
+  padding: 6px 10px;
+  font-size: 13px;
+  max-width: 360px;
+}
+.label-reveal b { color: #a35b00; }
+
+/* ---------- Buttons ---------- */
+.btn {
+  border: none;
+  border-radius: 12px;
+  padding: 9px 14px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  box-shadow: var(--shadow);
+  transition: transform .08s ease, filter .15s ease;
+}
+.btn:active { transform: translateY(1px) scale(.98); }
+.btn:disabled { opacity: .5; cursor: not-allowed; }
+.btn.primary { background: var(--accent); color: #fff; }
+.btn.ghost { background: var(--panel); color: var(--ink); }
+.btn.big { font-size: 18px; padding: 14px 28px; }
+
+/* ---------- Playfield ---------- */
+#playfield {
+  flex: 1;
+  display: flex;
+  gap: 12px;
+  min-height: 0;
+}
+.zones-col {
+  display: flex; flex-direction: column; gap: 12px;
+  flex: 0 0 130px;
+}
+.dropzone {
+  border-radius: var(--radius);
+  transition: transform .1s ease, box-shadow .15s ease, background .15s ease;
+}
+.zones-col .dropzone {
+  flex: 1;
+  background: var(--panel);
+  box-shadow: var(--shadow);
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  gap: 4px;
+}
+.zone-emoji { font-size: 40px; }
+.zone-name { font-size: 14px; font-weight: 600; }
+.handwaesche { border: 2px solid #7cc4d6; }
+.muell { border: 2px solid #c9a2a2; }
+
+.dropzone.hover {
+  transform: scale(1.03);
+  box-shadow: 0 0 0 3px var(--accent), var(--shadow);
+  background: #fff4ef;
+}
+
+/* ---------- Machine ---------- */
+.machine {
+  flex: 1;
+  background: var(--panel);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  padding: 10px 12px;
+  display: flex; flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+.machine-head {
+  display: flex; align-items: center; justify-content: space-between;
+  font-weight: 700; font-size: 15px;
+}
+.basket-wrap { display: flex; flex-direction: column; gap: 4px; }
+.basket-label { font-size: 12px; color: #4a6b74; }
+.basket-label small { color: #8aa; }
+
+.basket {
+  display: grid;
+  grid-template-columns: repeat(6, var(--cell));
+  grid-auto-rows: var(--cell);
+  gap: 4px;
+  padding: 6px;
+  background: var(--panel-soft);
+  border-radius: 12px;
+  width: fit-content;   /* Host = Grid-Breite, damit Pointer->Zelle exakt stimmt */
+  margin: 0 auto;
+  max-width: 100%;
+  overflow-x: auto;
+}
+.grid-cell {
+  background: #fff;
+  border: 1px dashed #bcd;
+  border-radius: 8px;
+}
+.placed {
+  border-radius: 8px;
+  background: linear-gradient(160deg, #fff, #e8f6ea);
+  box-shadow: inset 0 0 0 2px #bfe4c6;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 30px;
+  animation: pop .2s ease;
+}
+
+.machine.running { animation: rumble .25s linear infinite; }
+.machine.running .basket { filter: hue-rotate(10deg) saturate(1.2); }
+
+/* ---------- Toast / hint ---------- */
+#hint-bar { min-height: 26px; }
+.toast {
+  display: inline-block;
+  font-size: 14px; font-weight: 600;
+  padding: 4px 12px;
+  border-radius: 10px;
+  opacity: 0;
+  transition: opacity .2s ease;
+}
+.toast.show { opacity: 1; }
+.toast.good { background: #e4f7e0; color: #2b7a0b; }
+.toast.bad { background: #fde2e2; color: #b31217; }
+.toast.info { background: #e6f3f8; color: #1c6d8c; }
+
+/* ---------- FX layer ---------- */
+.fx-layer {
+  position: fixed; inset: 0;
+  pointer-events: none;
+  z-index: 900;
+  overflow: hidden;
+}
+.fx-burst {
+  position: fixed;
+  font-size: 28px;
+  animation: burst 1s ease forwards;
+}
+
+/* ---------- Overlays ---------- */
+.overlay {
+  position: fixed; inset: 0;
+  background: rgba(10, 40, 50, .55);
+  backdrop-filter: blur(3px);
+  display: flex; align-items: center; justify-content: center;
+  z-index: 1000;
+  padding: 16px;
+}
+.overlay.hidden { display: none; }
+.overlay-card {
+  background: var(--panel);
+  border-radius: 20px;
+  padding: 22px 26px;
+  max-width: 440px;
+  box-shadow: 0 20px 50px rgba(0,0,0,.35);
+  text-align: center;
+  animation: pop .3s ease;
+}
+.overlay-card h2 { margin: 0 0 8px; font-size: 26px; }
+.overlay-card p { font-size: 15px; line-height: 1.4; color: #33525c; }
+.rules { text-align: left; font-size: 14px; line-height: 1.6; padding-left: 4px; list-style: none; }
+.rules li { margin: 3px 0; }
+.final-scores {
+  text-align: left;
+  background: var(--panel-soft);
+  border-radius: 12px;
+  padding: 10px 14px;
+  margin: 12px 0;
+  font-size: 14px;
+}
+.final-scores div { display: flex; justify-content: space-between; padding: 2px 0; }
+
+.hidden { display: none !important; }
+
+/* ---------- Keyframes ---------- */
+@keyframes pop { from { transform: scale(.7); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+@keyframes rumble {
+  0% { transform: translate(0,0); }
+  25% { transform: translate(-2px,1px); }
+  50% { transform: translate(2px,-1px); }
+  75% { transform: translate(-1px,-1px); }
+  100% { transform: translate(0,0); }
+}
+@keyframes burst {
+  0% { transform: translate(0,0) scale(.6); opacity: 1; }
+  100% { transform: translate(var(--dx,0), var(--dy,-120px)) scale(1.4) rotate(var(--dr,90deg)); opacity: 0; }
+}
+
+/* ---------- Responsive ---------- */
+@media (max-width: 640px) {
+  :root { --cell: 46px; }
+  #topbar h1 { font-size: 20px; }
+  .basket { grid-template-columns: repeat(6, var(--cell)); }
+  #playfield { flex-direction: column; }
+  .zones-col { flex-direction: row; flex: 0 0 auto; }
+  .zones-col .dropzone { padding: 10px; }
+}
+
+</style>
+</head>
+<body>
+  <div id="app">
+    <!-- Kopfzeile: Titel + Punkte -->
+    <header id="topbar">
+      <div class="brand">
+        <span class="brand-emoji">🫧</span>
+        <div>
+          <h1>Spül dich frei</h1>
+          <p class="tag">Sortieren · Packen · Durchsatz</p>
+        </div>
+      </div>
+      <div class="scores">
+        <div class="score-box total">
+          <span class="score-label">Gesamt</span>
+          <span id="scoreTotal" class="score-value">0</span>
+        </div>
+        <div class="score-box">
+          <span class="score-label">Ladung</span>
+          <span id="scoreLoad" class="score-value">0</span>
+        </div>
+        <div class="score-box">
+          <span class="score-label">Combo</span>
+          <span id="comboValue" class="score-value">x1</span>
+        </div>
+      </div>
+    </header>
+
+    <!-- Fließband / Queue -->
+    <section id="beltSection">
+      <div class="belt-head">
+        <span>🏭 Fließband</span>
+        <div class="queue-meter" title="Queue-Auslastung">
+          <div id="queueBar" class="queue-bar"></div>
+        </div>
+        <span id="queueCount" class="queue-count">0 / 8</span>
+      </div>
+      <div id="belt" class="belt"></div>
+    </section>
+
+    <!-- Aktuelles Teil + Aktionen -->
+    <section id="handSection">
+      <div id="activeSlot" class="active-slot">
+        <div class="active-empty">Warte auf Teil …</div>
+      </div>
+      <div class="actions">
+        <button id="checkBtn" class="btn ghost">🔍 Etikett prüfen</button>
+        <div id="labelReveal" class="label-reveal hidden"></div>
+      </div>
+    </section>
+
+    <!-- Spielfeld: Sortierzonen + Spülmaschine -->
+    <main id="playfield">
+      <div class="zones-col">
+        <div class="dropzone handwaesche" data-zone="handwaesche">
+          <div class="zone-emoji">🧽</div>
+          <div class="zone-name">Handwäsche</div>
+        </div>
+        <div class="dropzone muell" data-zone="muell">
+          <div class="zone-emoji">🗑️</div>
+          <div class="zone-name">Müll / Raus</div>
+        </div>
+      </div>
+
+      <div class="machine">
+        <div class="machine-head">
+          <span>🫧 Spülmaschine</span>
+          <button id="runBtn" class="btn primary" disabled>Maschine starten ▶</button>
+        </div>
+        <div class="basket-wrap">
+          <div class="basket-label">Oberkorb <small>(Gläser, Tassen, Plastik)</small></div>
+          <div id="basketOben" class="basket dropzone" data-zone="spuelmaschine" data-korb="oben"></div>
+        </div>
+        <div class="basket-wrap">
+          <div class="basket-label">Unterkorb <small>(Teller senkrecht, Besteck, Töpfe)</small></div>
+          <div id="basketUnten" class="basket dropzone" data-zone="spuelmaschine" data-korb="unten"></div>
+        </div>
+      </div>
+    </main>
+
+    <footer id="hint-bar">
+      <span id="toast" class="toast"></span>
+    </footer>
+  </div>
+
+  <!-- Effekt-Ebene für Gag-Reaktionen -->
+  <div id="fx" class="fx-layer" aria-hidden="true"></div>
+
+  <!-- Start-Overlay -->
+  <div id="startOverlay" class="overlay">
+    <div class="overlay-card">
+      <h2>🫧 Spül dich frei</h2>
+      <p>Vom Fließband kommt Geschirr – und ziemlich absurdes Zeug.
+         Entscheide erst <b>ob</b> ein Teil in die Maschine gehört,
+         dann <b>wohin</b> es effizient kommt.</p>
+      <ul class="rules">
+        <li>🖐️ <b>Ziehen</b>: Aktuelles Teil in eine Zone oder einen Korb.</li>
+        <li>🍽️ Teller senkrecht <b>unten</b>, Gläser/Tassen/Plastik <b>oben</b>.</li>
+        <li>🔍 Unsicher? <b>Etikett prüfen</b> – kostet einen Moment.</li>
+        <li>⚠️ Falsches in der Maschine gibt Ärger. Fallen tarnen sich!</li>
+        <li>🏭 Läuft das Fließband über, ist Schluss. Räum es leer!</li>
+      </ul>
+      <button id="startBtn" class="btn primary big">Los geht's ▶</button>
+    </div>
+  </div>
+
+  <!-- Game-Over-Overlay -->
+  <div id="gameoverOverlay" class="overlay hidden">
+    <div class="overlay-card">
+      <h2>🌊 Fließband übergelaufen!</h2>
+      <p id="gameoverText"></p>
+      <div class="final-scores" id="finalScores"></div>
+      <button id="restartBtn" class="btn primary big">Nochmal ▶</button>
+    </div>
+  </div>
+
+  <script>
+// items.js — datengetriebenes Objektsystem
+// Jedes Teil ist ein reiner Datensatz. Neues Teil = ein Eintrag hier.
+//
+// Schema:
+// {
+//   id:            eindeutiger Schlüssel
+//   name:          Anzeigename
+//   emoji:         Platzhalter-Asset
+//   kategorie:     "echt" | "falle" | "gag"
+//   richtigeZone:  "spuelmaschine" | "handwaesche" | "muell"
+//   korb:          "unten" | "oben" | null   (nur relevant für Spülmaschine)
+//   groesse:       [spalten, reihen] belegte Grid-Zellen
+//   material:      kurzer Materialhinweis (Etikett)
+//   hinweis:       Tipp, den "Etikett prüfen" aufdeckt
+//   reaktion:      Key für übertriebene Reaktion bei falscher Behandlung
+//   punkte:        Basispunkte für korrekte Behandlung
+//   gagBonus:      optionaler Trostpunkt für spektakulären Fehler
+// }
+
+const ITEMS = [
+  // ---------- Echt & klar ----------
+  {
+    id: "teller",
+    name: "Teller",
+    emoji: "🍽️",
+    kategorie: "echt",
+    richtigeZone: "spuelmaschine",
+    korb: "unten",
+    groesse: [1, 2], // steht senkrecht -> 1 Spalte, 2 Reihen
+    material: "Keramik",
+    hinweis: "Keramik, spülmaschinenfest. Unten senkrecht einsortieren.",
+    reaktion: "klirr",
+    punkte: 20,
+  },
+  {
+    id: "glas",
+    name: "Glas",
+    emoji: "🥛",
+    kategorie: "echt",
+    richtigeZone: "spuelmaschine",
+    korb: "oben",
+    groesse: [1, 1],
+    material: "Glas",
+    hinweis: "Empfindlich – gehört nach oben.",
+    reaktion: "klirr",
+    punkte: 20,
+  },
+  {
+    id: "tasse",
+    name: "Tasse",
+    emoji: "☕",
+    kategorie: "echt",
+    richtigeZone: "spuelmaschine",
+    korb: "oben",
+    groesse: [1, 1],
+    material: "Steingut",
+    hinweis: "Tassen kommen in den oberen Korb.",
+    reaktion: "klirr",
+    punkte: 20,
+  },
+  {
+    id: "besteck",
+    name: "Edelstahlbesteck",
+    emoji: "🍴",
+    kategorie: "echt",
+    richtigeZone: "spuelmaschine",
+    korb: "unten",
+    groesse: [1, 1],
+    material: "Edelstahl",
+    hinweis: "Edelstahl, robust. Ab in den Besteckkorb (unten).",
+    reaktion: "klirr",
+    punkte: 15,
+  },
+  {
+    id: "topf",
+    name: "Kochtopf",
+    emoji: "🍲",
+    kategorie: "echt",
+    richtigeZone: "spuelmaschine",
+    korb: "unten",
+    groesse: [2, 1], // belegt mehrere Zellen
+    material: "Edelstahl",
+    hinweis: "Großer Topf – braucht zwei Zellen unten.",
+    reaktion: "klirr",
+    punkte: 25,
+  },
+
+  // ---------- Fallen (Kern-Logik) ----------
+  {
+    id: "holzbrett",
+    name: "Holzbrett",
+    emoji: "🪵",
+    kategorie: "falle",
+    richtigeZone: "handwaesche",
+    korb: null,
+    groesse: [2, 1],
+    material: "Holz",
+    hinweis: "Holz quillt auf und reißt – NUR Handwäsche!",
+    reaktion: "quellen",
+    punkte: 30,
+    gagBonus: 3,
+  },
+  {
+    id: "gusseisenpfanne",
+    name: "Gusseisenpfanne",
+    emoji: "🍳",
+    kategorie: "falle",
+    richtigeZone: "handwaesche",
+    korb: null,
+    groesse: [2, 2],
+    material: "Gusseisen",
+    hinweis: "Rostet in der Maschine – bitte per Hand.",
+    reaktion: "rost_dampf",
+    punkte: 30,
+    gagBonus: 3,
+  },
+  {
+    id: "thermobecher",
+    name: "Thermobecher",
+    emoji: "🥤",
+    kategorie: "falle",
+    richtigeZone: "handwaesche",
+    korb: null,
+    groesse: [1, 1],
+    material: "Edelstahl + Dichtung",
+    hinweis: "Nicht spülmaschinenfest, Dichtung leidet – Handwäsche.",
+    reaktion: "leck",
+    punkte: 25,
+    gagBonus: 3,
+  },
+
+  // ---------- Gag-Teile ----------
+  {
+    id: "gummiente",
+    name: "Gummiente",
+    emoji: "🦆",
+    kategorie: "gag",
+    richtigeZone: "spuelmaschine",
+    korb: "oben",
+    groesse: [1, 1],
+    material: "Gummi",
+    hinweis: "Passt ironisch perfekt nach oben. Quietsch-Bonus!",
+    reaktion: "quietsch",
+    punkte: 10,
+    gagBonus: 8, // ironisch perfekt -> Bonus
+  },
+  {
+    id: "smartphone",
+    name: "Smartphone",
+    emoji: "📱",
+    kategorie: "gag",
+    richtigeZone: "muell", // gehört definitiv NICHT in die Maschine
+    korb: null,
+    groesse: [1, 1],
+    material: "Elektronik",
+    hinweis: "Elektronik! In der Maschine gibt's Funkenregen.",
+    reaktion: "funken",
+    punkte: 10,
+    gagBonus: 6,
+  },
+  {
+    id: "katze",
+    name: "Katze",
+    emoji: "🐈",
+    kategorie: "gag",
+    richtigeZone: "muell", // "weg vom Band" – gehört auf keinen Fall rein
+    korb: null,
+    groesse: [1, 1],
+    material: "Fell, sehr lebendig",
+    hinweis: "Springt kreischend wieder raus. Nicht spülen!",
+    reaktion: "katze_flucht",
+    punkte: 10,
+    gagBonus: 7,
+  },
+];
+
+// Export für Modul-losen Browser-Betrieb
+if (typeof window !== "undefined") {
+  window.ITEMS = ITEMS;
+}
+
+</script>
+  <script>
+/* game.js — Spül dich frei
+ * Sauber getrennt: STATE · DATEN · RENDER · INPUT · SCORING
+ * Reines ES6 im Browser, kein Build-Step, keine Server-Abhängigkeit.
+ */
+(function () {
+  "use strict";
+
+  // ============================================================
+  // KONFIG
+  // ============================================================
+  const GRID_COLS = 6;
+  const GRID_ROWS = 2;
+  const QUEUE_MAX = 8;              // Fließband-Kapazität -> Überlauf = Game Over
+  const SPAWN_START_MS = 3200;     // Start-Spawnrate
+  const SPAWN_MIN_MS = 1100;       // schnellste Spawnrate
+  const SPAWN_RAMP = 90;           // Beschleunigung pro Teil (ms schneller)
+  const CHECK_DELAY_MS = 900;      // "Etikett prüfen" kostet einen Moment
+  const AUTOSTART_FILL = 0.85;     // Maschine startet automatisch ab dieser Füllung
+
+  // ============================================================
+  // STATE
+  // ============================================================
+  const state = {
+    running: false,
+    queue: [],            // Array von Item-Instanzen (Kopien aus ITEMS)
+    active: null,         // aktuell in der Hand
+    spawnTimer: null,
+    spawnMs: SPAWN_START_MS,
+    spawned: 0,
+    checking: false,      // Etikett wird gerade geprüft (kurze Sperre)
+    totalScore: 0,
+    combo: 1,
+    // Grids: baskets[korb] = 2D-Array von Zell-Belegung (null oder placementId)
+    baskets: {
+      oben: makeGrid(),
+      unten: makeGrid(),
+    },
+    placements: [],       // { item, korb, col, row } platzierte Teile
+    // Ladungs-Statistik (wird bei Maschinenlauf ausgewertet & zurückgesetzt)
+    load: {
+      sortCorrect: 0,
+      sortTotal: 0,
+      damage: 0,          // Anzahl falsch in Maschine gelegter Teile
+      gagBonus: 0,
+    },
+  };
+
+  function makeGrid() {
+    return Array.from({ length: GRID_ROWS }, () => Array(GRID_COLS).fill(null));
+  }
+
+  // ============================================================
+  // DOM-Referenzen
+  // ============================================================
+  const el = {
+    belt: document.getElementById("belt"),
+    queueBar: document.getElementById("queueBar"),
+    queueCount: document.getElementById("queueCount"),
+    activeSlot: document.getElementById("activeSlot"),
+    checkBtn: document.getElementById("checkBtn"),
+    labelReveal: document.getElementById("labelReveal"),
+    runBtn: document.getElementById("runBtn"),
+    basketOben: document.getElementById("basketOben"),
+    basketUnten: document.getElementById("basketUnten"),
+    scoreTotal: document.getElementById("scoreTotal"),
+    scoreLoad: document.getElementById("scoreLoad"),
+    comboValue: document.getElementById("comboValue"),
+    toast: document.getElementById("toast"),
+    fx: document.getElementById("fx"),
+    startOverlay: document.getElementById("startOverlay"),
+    startBtn: document.getElementById("startBtn"),
+    gameoverOverlay: document.getElementById("gameoverOverlay"),
+    gameoverText: document.getElementById("gameoverText"),
+    finalScores: document.getElementById("finalScores"),
+    restartBtn: document.getElementById("restartBtn"),
+    machine: document.querySelector(".machine"),
+  };
+
+  // ============================================================
+  // DATEN-Helfer
+  // ============================================================
+  let instanceCounter = 0;
+  function spawnInstance() {
+    const template = ITEMS[Math.floor(Math.random() * ITEMS.length)];
+    return Object.assign({}, template, {
+      uid: "i" + (++instanceCounter),
+      checked: false,
+    });
+  }
+
+  function basketCells(korb) {
+    return korb === "oben" ? el.basketOben : el.basketUnten;
+  }
+
+  // ============================================================
+  // RENDER
+  // ============================================================
+  function renderBelt() {
+    el.belt.innerHTML = "";
+    state.queue.forEach((item, idx) => {
+      const d = document.createElement("div");
+      d.className = "belt-item" + (idx === 0 ? " next" : "");
+      d.innerHTML = `<span>${item.emoji}</span>`;
+      el.belt.appendChild(d);
+    });
+    const load = state.queue.length + (state.active ? 1 : 0);
+    const pct = Math.min(100, (state.queue.length / QUEUE_MAX) * 100);
+    el.queueBar.style.width = pct + "%";
+    el.queueBar.style.background =
+      pct > 75 ? "var(--bad)" : pct > 50 ? "var(--warn)" : "var(--good)";
+    el.queueCount.textContent = `${state.queue.length} / ${QUEUE_MAX}`;
+  }
+
+  function renderActive() {
+    el.activeSlot.innerHTML = "";
+    el.labelReveal.classList.add("hidden");
+    if (!state.active) {
+      el.activeSlot.innerHTML = `<div class="active-empty">Warte auf Teil …</div>`;
+      el.checkBtn.disabled = true;
+      return;
+    }
+    el.checkBtn.disabled = state.active.checked || state.checking;
+    const card = document.createElement("div");
+    card.className = "item-card";
+    card.id = "activeCard";
+    card.innerHTML =
+      `<span class="ic-emoji">${state.active.emoji}</span>` +
+      `<span class="ic-name">${state.active.name}</span>`;
+    el.activeSlot.appendChild(card);
+    attachDrag(card);
+
+    if (state.active.checked) {
+      el.labelReveal.classList.remove("hidden");
+      el.labelReveal.innerHTML =
+        `<b>${state.active.material}</b> — ${state.active.hinweis}`;
+    }
+  }
+
+  function renderGrids() {
+    ["oben", "unten"].forEach((korb) => {
+      const host = basketCells(korb);
+      host.innerHTML = "";
+      // leere Zellen als Hintergrund
+      for (let r = 0; r < GRID_ROWS; r++) {
+        for (let c = 0; c < GRID_COLS; c++) {
+          const cell = document.createElement("div");
+          cell.className = "grid-cell";
+          cell.style.gridColumn = c + 1;
+          cell.style.gridRow = r + 1;
+          host.appendChild(cell);
+        }
+      }
+      // platzierte Teile
+      state.placements
+        .filter((p) => p.korb === korb)
+        .forEach((p) => {
+          const [cols, rows] = p.item.groesse;
+          const tile = document.createElement("div");
+          tile.className = "placed";
+          tile.style.gridColumn = `${p.col + 1} / span ${cols}`;
+          tile.style.gridRow = `${p.row + 1} / span ${rows}`;
+          tile.textContent = p.item.emoji;
+          host.appendChild(tile);
+        });
+    });
+    updateRunBtn();
+  }
+
+  function renderScores() {
+    el.scoreTotal.textContent = state.totalScore;
+    el.scoreLoad.textContent = currentLoadScore();
+    el.comboValue.textContent = "x" + state.combo;
+  }
+
+  function updateRunBtn() {
+    el.runBtn.disabled = state.placements.length === 0 || !state.running;
+  }
+
+  let toastTimer = null;
+  function toast(msg, kind) {
+    el.toast.textContent = msg;
+    el.toast.className = "toast show " + (kind || "info");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.toast.classList.remove("show"), 1600);
+  }
+
+  // ============================================================
+  // FX / Gag-Reaktionen (übertrieben)
+  // ============================================================
+  const REACTIONS = {
+    klirr:        { emojis: ["💥", "🔨"], text: "Klirr!" },
+    quellen:      { emojis: ["🪵", "💦", "🌊"], text: "Das Holz quillt auf!" },
+    rost_dampf:   { emojis: ["🟤", "💨", "🦠"], text: "Rost & Dampf – die Pfanne stirbt!" },
+    leck:         { emojis: ["💧", "😵"], text: "Dichtung im Eimer!" },
+    quietsch:     { emojis: ["🦆", "✨", "🫧"], text: "Quietsch! Ironisch perfekt." },
+    funken:       { emojis: ["⚡", "🔥", "💥"], text: "FUNKENREGEN!!!" },
+    katze_flucht: { emojis: ["🐈", "💨", "🙀"], text: "Die Katze springt kreischend raus!" },
+  };
+
+  function playReaction(key, x, y) {
+    const r = REACTIONS[key] || REACTIONS.klirr;
+    for (let i = 0; i < 8; i++) {
+      const s = document.createElement("div");
+      s.className = "fx-burst";
+      s.textContent = r.emojis[i % r.emojis.length];
+      s.style.left = (x || window.innerWidth / 2) + "px";
+      s.style.top = (y || window.innerHeight / 2) + "px";
+      s.style.setProperty("--dx", (Math.random() * 200 - 100) + "px");
+      s.style.setProperty("--dy", (-80 - Math.random() * 160) + "px");
+      s.style.setProperty("--dr", (Math.random() * 360 - 180) + "deg");
+      el.fx.appendChild(s);
+      setTimeout(() => s.remove(), 1050);
+    }
+    return r.text;
+  }
+
+  // ============================================================
+  // QUEUE / SPAWNING
+  // ============================================================
+  function pullNextActive() {
+    if (!state.active && state.queue.length > 0) {
+      state.active = state.queue.shift();
+      renderActive();
+      renderBelt();
+    }
+  }
+
+  function scheduleSpawn() {
+    clearTimeout(state.spawnTimer);
+    if (!state.running) return;
+    state.spawnTimer = setTimeout(spawnTick, state.spawnMs);
+  }
+
+  function spawnTick() {
+    if (!state.running) return;
+    state.queue.push(spawnInstance());
+    state.spawned++;
+    // Tempo steigt langsam an
+    state.spawnMs = Math.max(SPAWN_MIN_MS, SPAWN_START_MS - state.spawned * SPAWN_RAMP);
+    renderBelt();
+    pullNextActive();
+    if (state.queue.length >= QUEUE_MAX) {
+      gameOver();
+      return;
+    }
+    scheduleSpawn();
+  }
+
+  // ============================================================
+  // GRID-Platzierung
+  // ============================================================
+  function fits(korb, col, row, cols, rows) {
+    if (col < 0 || row < 0) return false;
+    if (col + cols > GRID_COLS || row + rows > GRID_ROWS) return false;
+    const grid = state.baskets[korb];
+    for (let r = row; r < row + rows; r++)
+      for (let c = col; c < col + cols; c++)
+        if (grid[r][c] !== null) return false;
+    return true;
+  }
+
+  function occupy(korb, col, row, cols, rows, uid) {
+    const grid = state.baskets[korb];
+    for (let r = row; r < row + rows; r++)
+      for (let c = col; c < col + cols; c++) grid[r][c] = uid;
+  }
+
+  // Berechnet Ziel-Zelle aus Pointer-Position relativ zum Korb
+  function cellFromPoint(korb, clientX, clientY) {
+    const host = basketCells(korb);
+    const rect = host.getBoundingClientRect();
+    const cssCell = getComputedStyle(document.documentElement)
+      .getPropertyValue("--cell").trim();
+    const cellPx = parseFloat(cssCell) + 4; // + gap
+    const pad = 6;
+    const col = Math.floor((clientX - rect.left - pad) / cellPx);
+    const row = Math.floor((clientY - rect.top - pad) / cellPx);
+    return { col, row };
+  }
+
+  // ============================================================
+  // SORTIER-LOGIK (Drop-Auflösung)
+  // ============================================================
+  function handleDrop(zoneEl, clientX, clientY) {
+    const item = state.active;
+    if (!item) return;
+    const zone = zoneEl.dataset.zone;
+
+    if (zone === "spuelmaschine") {
+      tryPlaceInMachine(zoneEl, clientX, clientY);
+      return;
+    }
+    // Handwäsche / Müll: direkte Sortierung
+    resolveSort(item, zone, clientX, clientY);
+  }
+
+  function resolveSort(item, zone, x, y) {
+    const correct = item.richtigeZone === zone;
+    state.load.sortTotal++;
+    if (correct) {
+      state.load.sortCorrect++;
+      state.totalScore += item.punkte;
+      toast(`✔ Richtig sortiert: ${item.name} (+${item.punkte})`, "good");
+    } else {
+      // Falsche Zone -> Punktabzug + übertriebene Reaktion + evtl. Gag-Trost
+      const penalty = Math.round(item.punkte * 0.5);
+      state.totalScore = Math.max(0, state.totalScore - penalty);
+      state.combo = 1;
+      const rtext = playReaction(item.reaktion, x, y);
+      if (item.gagBonus) {
+        state.load.gagBonus += item.gagBonus;
+        state.totalScore += item.gagBonus;
+        toast(`${rtext} Trostpunkt +${item.gagBonus}`, "bad");
+      } else {
+        toast(`✘ ${rtext} (-${penalty})`, "bad");
+      }
+    }
+    consumeActive();
+  }
+
+  function tryPlaceInMachine(zoneEl, clientX, clientY) {
+    const item = state.active;
+    const korb = zoneEl.dataset.korb;
+    const belongsInMachine = item.richtigeZone === "spuelmaschine";
+    const [cols, rows] = item.groesse;
+    const { col, row } = cellFromPoint(korb, clientX, clientY);
+
+    // Falscher Korb (z.B. Teller nach oben)?
+    if (belongsInMachine && item.korb && item.korb !== korb) {
+      toast(`✋ ${item.name} gehört in den ${item.korb === "oben" ? "Oberkorb" : "Unterkorb"}!`, "bad");
+      return; // Teil bleibt in der Hand
+    }
+    // Passt es überhaupt an diese Stelle?
+    if (!fits(korb, col, row, cols, rows)) {
+      toast("Kein Platz an dieser Stelle.", "info");
+      return; // Teil bleibt in der Hand
+    }
+
+    // Platzieren
+    occupy(korb, col, row, cols, rows, item.uid);
+    state.placements.push({ item, korb, col, row });
+    state.load.sortTotal++;
+
+    if (belongsInMachine) {
+      state.load.sortCorrect++;
+      state.totalScore += item.punkte;
+      toast(`✔ ${item.name} eingeräumt (+${item.punkte})`, "good");
+    } else {
+      // FALLE/GAG landet in der Maschine -> Schaden + Reaktion
+      state.load.damage++;
+      state.combo = 1;
+      const rect = basketCells(korb).getBoundingClientRect();
+      const rtext = playReaction(item.reaktion, rect.left + rect.width / 2, rect.top);
+      if (item.gagBonus) {
+        state.load.gagBonus += item.gagBonus;
+        state.totalScore += item.gagBonus;
+        toast(`${rtext} (Schaden!) Trostpunkt +${item.gagBonus}`, "bad");
+      } else {
+        toast(`⚠ ${rtext} — das war falsch hier!`, "bad");
+      }
+    }
+    consumeActive();
+    renderGrids();
+
+    // Auto-Start, wenn die Maschine gut gefüllt ist
+    if (gridFill() >= AUTOSTART_FILL) runMachine();
+  }
+
+  function consumeActive() {
+    state.active = null;
+    renderActive();
+    renderScores();
+    // sofort nachrücken lassen
+    pullNextActive();
+    renderBelt();
+  }
+
+  // ============================================================
+  // MASCHINE / LADUNGS-SCORING
+  // ============================================================
+  function gridFill() {
+    let used = 0;
+    ["oben", "unten"].forEach((k) => {
+      state.baskets[k].forEach((rowArr) =>
+        rowArr.forEach((v) => { if (v !== null) used++; })
+      );
+    });
+    return used / (GRID_COLS * GRID_ROWS * 2);
+  }
+
+  function currentLoadScore() {
+    // Live-Vorschau der aktuellen Ladung (grobe Summe)
+    let s = 0;
+    state.placements.forEach((p) => {
+      if (p.item.richtigeZone === "spuelmaschine") s += p.item.punkte;
+    });
+    return s;
+  }
+
+  function runMachine() {
+    if (state.placements.length === 0) return;
+    // --- Dreiteiliges Scoring pro Ladung ---
+    const L = state.load;
+    const sortAcc = L.sortTotal ? L.sortCorrect / L.sortTotal : 1;
+    const fill = gridFill();
+    const noDamage = L.damage === 0;
+
+    const sortPts = Math.round(sortAcc * 50);
+    const packPts = Math.round(fill * 50);
+    const damagePts = noDamage ? 40 : Math.max(0, 40 - L.damage * 25);
+    let bonus = 0;
+    // Combo, wenn Ladung auf allen drei Achsen sauber ist
+    const clean = sortAcc >= 0.999 && noDamage && fill >= 0.5;
+    if (clean) {
+      state.combo = Math.min(5, state.combo + 1);
+      bonus = 30 * state.combo;
+      toast(`🌟 Saubere Ladung! Combo x${state.combo} (+${bonus})`, "good");
+    } else {
+      state.combo = 1;
+    }
+    const loadTotal = sortPts + packPts + damagePts + bonus;
+    state.totalScore += loadTotal;
+
+    // Waschanimation, dann leeren
+    el.machine.classList.add("running");
+    el.runBtn.disabled = true;
+    toast(`🫧 Maschine läuft … Ladung: Sortier ${sortPts} · Pack ${packPts} · Schaden ${damagePts}`, "info");
+
+    setTimeout(() => {
+      el.machine.classList.remove("running");
+      // reset Grids + Ladungsstatistik
+      state.baskets.oben = makeGrid();
+      state.baskets.unten = makeGrid();
+      state.placements = [];
+      state.load = { sortCorrect: 0, sortTotal: 0, damage: 0, gagBonus: 0 };
+      renderGrids();
+      renderScores();
+      if (state.running) toast("✨ Sauber! Nächste Ladung.", "good");
+    }, 1400);
+
+    renderScores();
+  }
+
+  // ============================================================
+  // INPUT — Pointer-Drag & Drop
+  // ============================================================
+  let drag = null; // { ghost, item }
+
+  function attachDrag(card) {
+    card.addEventListener("pointerdown", onPointerDown);
+  }
+
+  function onPointerDown(e) {
+    if (!state.active || state.checking) return;
+    e.preventDefault();
+    const card = e.currentTarget;
+    card.classList.add("dragging");
+
+    const ghost = document.createElement("div");
+    ghost.className = "drag-ghost";
+    ghost.innerHTML =
+      `<span class="ic-emoji">${state.active.emoji}</span>` +
+      `<span class="ic-name">${state.active.name}</span>`;
+    document.body.appendChild(ghost);
+    drag = { ghost, card };
+    moveGhost(e.clientX, e.clientY);
+
+    window.addEventListener("pointermove", onPointerMove);
+    window.addEventListener("pointerup", onPointerUp);
+    window.addEventListener("pointercancel", onPointerUp);
+  }
+
+  function moveGhost(x, y) {
+    if (!drag) return;
+    drag.ghost.style.left = x + "px";
+    drag.ghost.style.top = y + "px";
+  }
+
+  function highlightZoneUnder(x, y) {
+    document.querySelectorAll(".dropzone.hover")
+      .forEach((z) => z.classList.remove("hover"));
+    const zone = zoneUnder(x, y);
+    if (zone) zone.classList.add("hover");
+  }
+
+  function zoneUnder(x, y) {
+    if (!drag) return null;
+    drag.ghost.style.display = "none";
+    const stack = document.elementsFromPoint(x, y);
+    drag.ghost.style.display = "";
+    for (const node of stack) {
+      const dz = node.closest && node.closest(".dropzone");
+      if (dz) return dz;
+    }
+    return null;
+  }
+
+  function onPointerMove(e) {
+    moveGhost(e.clientX, e.clientY);
+    highlightZoneUnder(e.clientX, e.clientY);
+  }
+
+  function onPointerUp(e) {
+    window.removeEventListener("pointermove", onPointerMove);
+    window.removeEventListener("pointerup", onPointerUp);
+    window.removeEventListener("pointercancel", onPointerUp);
+    if (!drag) return;
+
+    const zone = zoneUnder(e.clientX, e.clientY);
+    if (drag.card) drag.card.classList.remove("dragging");
+    drag.ghost.remove();
+    const dragRef = drag;
+    drag = null;
+    document.querySelectorAll(".dropzone.hover")
+      .forEach((z) => z.classList.remove("hover"));
+
+    if (zone && state.active) {
+      handleDrop(zone, e.clientX, e.clientY);
+    }
+  }
+
+  // ============================================================
+  // Etikett prüfen (kostet einen Moment)
+  // ============================================================
+  function checkLabel() {
+    if (!state.active || state.active.checked || state.checking) return;
+    state.checking = true;
+    el.checkBtn.disabled = true;
+    el.checkBtn.textContent = "🔍 prüfe …";
+    toast("Etikett wird geprüft …", "info");
+    setTimeout(() => {
+      state.checking = false;
+      el.checkBtn.textContent = "🔍 Etikett prüfen";
+      if (state.active) {
+        state.active.checked = true;
+        renderActive();
+      }
+    }, CHECK_DELAY_MS);
+  }
+
+  // ============================================================
+  // GAME-OVER / START / RESET
+  // ============================================================
+  function gameOver() {
+    state.running = false;
+    clearTimeout(state.spawnTimer);
+    el.gameoverText.textContent =
+      `Das Fließband ist übergelaufen — ${state.spawned} Teile kamen an.`;
+    el.finalScores.innerHTML =
+      `<div><span>Gesamtpunkte</span><b>${state.totalScore}</b></div>` +
+      `<div><span>Teile gespawnt</span><b>${state.spawned}</b></div>` +
+      `<div><span>Höchste Combo</span><b>x${state.combo}</b></div>`;
+    el.gameoverOverlay.classList.remove("hidden");
+    playReaction("funken");
+  }
+
+  function resetState() {
+    clearTimeout(state.spawnTimer);
+    state.queue = [];
+    state.active = null;
+    state.spawnMs = SPAWN_START_MS;
+    state.spawned = 0;
+    state.checking = false;
+    state.totalScore = 0;
+    state.combo = 1;
+    state.baskets.oben = makeGrid();
+    state.baskets.unten = makeGrid();
+    state.placements = [];
+    state.load = { sortCorrect: 0, sortTotal: 0, damage: 0, gagBonus: 0 };
+  }
+
+  function startGame() {
+    resetState();
+    el.startOverlay.classList.add("hidden");
+    el.gameoverOverlay.classList.add("hidden");
+    state.running = true;
+    renderBelt();
+    renderActive();
+    renderGrids();
+    renderScores();
+    // erstes Teil sofort
+    state.queue.push(spawnInstance());
+    state.spawned++;
+    pullNextActive();
+    renderBelt();
+    scheduleSpawn();
+  }
+
+  // ============================================================
+  // Event-Wiring
+  // ============================================================
+  el.startBtn.addEventListener("click", startGame);
+  el.restartBtn.addEventListener("click", startGame);
+  el.checkBtn.addEventListener("click", checkLabel);
+  el.runBtn.addEventListener("click", runMachine);
+
+  // Anfangs-Render
+  renderGrids();
+  renderScores();
+})();
+
+</script>
+</body>
+</html>
